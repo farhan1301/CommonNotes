@@ -1,16 +1,7 @@
 import React, { useRef } from 'react';
 import { ChevronLeft, FileText, LayoutGrid, List, Loader2, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search, SlidersHorizontal, SquarePen, Trash2, X } from 'lucide-react';
 import { splitHighlights } from '../lib/markdown';
-import { dateGroup, displayDateField, SORTS } from '../lib/sorting';
-
-const formatDate = (iso) => {
-  const date = new Date(iso);
-  const now = new Date();
-  const days = Math.floor((now - date) / 86400000);
-  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (days < 7) return date.toLocaleDateString([], { weekday: 'long' });
-  return date.toLocaleDateString([], { day: 'numeric', month: 'short', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
-};
+import { dateGroup, displayDateField, formatNoteDate, SORTS } from '../lib/sorting';
 
 const Snippet = ({ text }) => (
   <>
@@ -84,7 +75,7 @@ function NoteRow({ note, active, showFolder, folderPathOf, dateField, onOpen, sn
           {unsaved && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Not saved yet" />}
         </div>
         <div className="mt-0.5 flex gap-2 text-sm text-stone-500 dark:text-stone-400">
-          <span className="shrink-0">{formatDate(note[dateField] || note.updated_at)}</span>
+          <span className="shrink-0">{formatNoteDate(note[dateField] || note.updated_at)}</span>
           {snippet ? <span className="line-clamp-2"><Snippet text={snippet} /></span>
             : previews && <span className="line-clamp-2">{note.preview || 'No additional text'}</span>}
         </div>
@@ -129,7 +120,7 @@ function NoteCard({ note, active, showFolder, folderPathOf, dateField, onOpen, s
         </div>
         <div className="mt-1.5 px-0.5 text-center">
           <div className="truncate text-sm font-semibold">{note.title || 'New note'}</div>
-          <div className="truncate text-xs text-stone-500 dark:text-stone-400">{formatDate(note[dateField] || note.updated_at)}</div>
+          <div className="truncate text-xs text-stone-500 dark:text-stone-400">{formatNoteDate(note[dateField] || note.updated_at)}</div>
           {showFolder && <div className="truncate text-xs text-stone-400">{folderPathOf(note.folder_id)}</div>}
         </div>
       </button>
