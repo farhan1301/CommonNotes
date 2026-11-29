@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateGroup, displayDateField, sortNotes } from './sorting.js';
+import { dateGroup, displayDateField, formatNoteDate, sortNotes } from './sorting.js';
 
 const notes = [
   { id: 'a', title: 'banana', pinned: false, updated_at: '2026-10-20T10:00:00Z', created_at: '2026-01-01T00:00:00Z' },
@@ -37,4 +37,14 @@ test('dateGroup buckets like Apple Notes', () => {
   assert.equal(dateGroup(at(2026, 9, 1), now), 'Previous 30 Days');
   assert.equal(dateGroup(at(2026, 2, 3), now), new Date(2026, 2, 3).toLocaleDateString([], { month: 'long' }));
   assert.equal(dateGroup(at(2024, 6, 1), now), '2024');
+});
+
+test('formatNoteDate switches from weekdays to dates at seven local calendar days', () => {
+  const now = new Date(2026, 9, 26, 8);
+  const sixDaysAgo = new Date(2026, 9, 20, 23);
+  const sevenDaysAgo = new Date(2026, 9, 19, 23);
+
+  assert.equal(formatNoteDate(sixDaysAgo.toISOString(), now), sixDaysAgo.toLocaleDateString([], { weekday: 'long' }));
+  assert.equal(dateGroup(sevenDaysAgo.toISOString(), now), 'Previous 30 Days');
+  assert.equal(formatNoteDate(sevenDaysAgo.toISOString(), now), sevenDaysAgo.toLocaleDateString([], { day: 'numeric', month: 'short' }));
 });
