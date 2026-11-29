@@ -140,13 +140,15 @@ export const continueList = ({ text, start, end }) => {
   return { from: start, to: end, insert, start: start + insert.length, end: start + insert.length };
 };
 
-/** Tab / Shift-Tab on list lines: indent or outdent by two spaces. */
+/** Tab / Shift-Tab on list lines: indent or outdent, or let focus move if nothing changes. */
 export const indentLines = ({ text, start, end }, outdent = false) => {
   const { from, to } = lineRange(text, start, end);
-  const lines = text.slice(from, to).split('\n');
+  const original = text.slice(from, to);
+  const lines = original.split('\n');
   if (!lines.some((l) => blockOf(l) !== 'body' && !/^#/.test(l.trim()))) return null;
   const out = lines.map((l) => (outdent ? l.replace(/^ {1,2}/, '') : `  ${l}`));
   const insert = out.join('\n');
+  if (insert === original) return null;
   const shift = out[0].length - lines[0].length;
   return {
     from, to, insert,
