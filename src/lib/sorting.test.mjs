@@ -17,6 +17,26 @@ test('sortNotes keeps pinned first and sorts by the chosen field', () => {
   assert.equal(ids(sortNotes(notes, 'title')), 'cbaed');
 });
 
+test('date sorts compare server and draft timestamps in chronological order', () => {
+  const mixed = [
+    { id: 'a', pinned: false, updated_at: '2026-11-30T12:00:00+00:00', created_at: '2026-11-30T12:00:00+00:00' },
+    { id: 'b', pinned: false, updated_at: '2026-11-30T12:00:00.000001+00:00', created_at: '2026-11-30T12:00:00.000001+00:00' },
+    { id: 'c', pinned: false, updated_at: '2026-11-30T12:00:00.001Z' },
+    { id: 'd', pinned: false, updated_at: '2026-11-30T07:00:00.00102-05:00', created_at: '2026-11-30T07:00:00.00102-05:00' },
+    { id: 'e', pinned: false },
+  ];
+  assert.equal(ids(sortNotes(mixed, 'updated')), 'dcbae');
+  assert.equal(ids(sortNotes(mixed, 'created')), 'dcbae');
+});
+
+test('equal titles are sorted by the most recent edit', () => {
+  const tied = [
+    { id: 'a', title: 'Heading', pinned: false, updated_at: '2026-11-30T12:00:00+00:00' },
+    { id: 'b', title: 'heading', pinned: false, updated_at: '2026-11-30T12:00:00.001Z' },
+  ];
+  assert.equal(ids(sortNotes(tied, 'title')), 'ba');
+});
+
 test('title and edited sorts display the edit timestamp, and created sort displays the creation timestamp', () => {
   const note = {
     title: '2020-01-01',
