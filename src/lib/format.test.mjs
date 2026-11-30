@@ -112,6 +112,12 @@ test('indentLines only acts on list lines', () => {
   assert.equal(run('plain|', indentLines), null);
 });
 
+test('Shift-Tab can move focus when the selected list lines cannot outdent', () => {
+  assert.equal(run('- [ ] milk|', indentLines, true), null);
+  assert.equal(run('«- milk\n- eggs»', indentLines, true), null);
+  assert.equal(run('«- milk\n  - eggs»', indentLines, true), '«- milk\n- eggs»');
+});
+
 test('line offsets', () => {
   const t = 'one\ntwo\nthree';
   assert.equal(lineOffset(t, 2), 4);
