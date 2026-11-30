@@ -9,6 +9,17 @@ export const DEFAULT_SORT = { by: 'updated', group: true };
 
 export const displayDateField = (by) => by === 'created' ? 'created_at' : 'updated_at';
 
+// Postgres timestamps can carry digits beyond Date.parse's millisecond precision.
+const subMilliseconds = (iso) => Number(`0.${/\.\d{3}(\d+)/.exec(iso)?.[1] || '0'}`);
+
+const newestFirst = (a, b) => {
+  const aTime = Date.parse(a);
+  const bTime = Date.parse(b);
+  if (Number.isNaN(aTime)) return Number.isNaN(bTime) ? 0 : 1;
+  if (Number.isNaN(bTime)) return -1;
+  return bTime - aTime || subMilliseconds(b) - subMilliseconds(a);
+};
+
 /** Pinned first, then by the chosen field (newest first, or A–Z for titles). */
 export const sortNotes = (notes, by = 'updated') => {
   const field = SORTS[by]?.field || 'updated_at';
@@ -16,9 +27,9 @@ export const sortNotes = (notes, by = 'updated') => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
     if (by === 'title') {
       return (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base', numeric: true })
-        || (b.updated_at || '').localeCompare(a.updated_at || '');
+        || newestFirst(a.updated_at, b.updated_at);
     }
-    return (b[field] || b.updated_at || '').localeCompare(a[field] || a.updated_at || '');
+    return newestFirst(a[field] || a.updated_at, b[field] || b.updated_at);
   });
 };
 
