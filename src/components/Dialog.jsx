@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 
 const DialogContext = createContext(null);
 
@@ -13,7 +13,10 @@ export const useDialog = () => useContext(DialogContext);
 
 export function DialogProvider({ children }) {
   const [dialog, setDialog] = useState(null);
-  const open = useCallback((spec) => new Promise((resolve) => setDialog({ ...spec, resolve })), []);
+  const nextDialogId = useRef(0);
+  const open = useCallback((spec) => new Promise((resolve) => {
+    setDialog({ ...spec, id: nextDialogId.current++, resolve });
+  }), []);
   const close = (value) => {
     dialog?.resolve(value);
     setDialog(null);
@@ -28,42 +31,56 @@ export function DialogProvider({ children }) {
   return (
     <DialogContext.Provider value={api}>
       {children}
-      {dialog && <DialogView dialog={dialog} onClose={close} />}
+      {dialog && <DialogView key={dialog.id} dialog={dialog} onClose={close} />}
     </DialogContext.Provider>
   );
 }
 
 function DialogView({ dialog, onClose }) {
   const [value, setValue] = useState(dialog.value || '');
+  const modalRef = useRef(null);
   const inputRef = useRef(null);
-  const cancel = () => onClose(dialog.kind === 'confirm' ? false : null);
+  const titleId = useId();
+  const bodyId = useId();
+  const close = (result) => {
+    // Close before React removes the element so the browser can restore focus.
+    modalRef.current.close();
+    onClose(result);
+  };
+  const cancel = () => close(dialog.kind === 'confirm' ? false : null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
+  useLayoutEffect(() => {
+    const modal = modalRef.current;
+    modal.showModal();
     inputRef.current?.select();
-    const onKey = (e) => e.key === 'Escape' && cancel();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => modal.close();
+  }, []);
 
   const submit = (e) => {
     e.preventDefault();
-    if (dialog.kind === 'prompt') onClose(value.trim() ? value.trim() : null);
-    else onClose(true);
+    if (dialog.kind === 'prompt') close(value.trim() || null);
+    else close(true);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 sm:items-center" onClick={cancel}>
+    <dialog
+      ref={modalRef}
+      aria-labelledby={titleId}
+      aria-describedby={dialog.body ? bodyId : undefined}
+      onCancel={(e) => { e.preventDefault(); cancel(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) cancel(); }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-end justify-center bg-transparent p-4 text-inherit open:flex backdrop:bg-black/30 sm:items-center"
+    >
       <form
         onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-neutral-900"
       >
-        <h2 className="mb-3 text-lg font-semibold">{dialog.title}</h2>
-        {dialog.body && <p className="mb-4 text-sm text-stone-600 dark:text-stone-400">{dialog.body}</p>}
+        <h2 id={titleId} className="mb-3 text-lg font-semibold">{dialog.title}</h2>
+        {dialog.body && <p id={bodyId} className="mb-4 text-sm text-stone-600 dark:text-stone-400">{dialog.body}</p>}
         {dialog.kind === 'prompt' && (
           <input
             ref={inputRef}
+            aria-labelledby={titleId}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             className="mb-4 w-full rounded-lg border border-stone-300 bg-transparent px-3 py-2 outline-none focus:border-accent dark:border-neutral-700"
@@ -75,7 +92,7 @@ function DialogView({ dialog, onClose }) {
               <button
                 key={o.value ?? 'null'}
                 type="button"
-                onClick={() => onClose(o.value)}
+                onClick={() => close(o.value)}
                 className="block w-full rounded-lg px-3 py-2 text-left hover:bg-stone-100 dark:hover:bg-neutral-800"
                 style={{ paddingLeft: `${0.75 + (o.depth || 0) * 1}rem` }}
               >
@@ -98,6 +115,6 @@ function DialogView({ dialog, onClose }) {
           )}
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }
