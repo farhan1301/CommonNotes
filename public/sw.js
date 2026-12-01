@@ -21,28 +21,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put('/', copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match('/')),
-    );
-    return;
+  const navigation = request.mode === 'navigate';
+  const cached = navigation ? Promise.resolve() : caches.match(request);
+  const fetched = cached.then((hit) => hit ? undefined : fetch(request));
+
+  if (navigation || url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png')) {
+    // Keep the worker alive for the write while the browser uses the response.
+    const key = navigation ? '/' : request;
+    event.waitUntil(fetched.then((response) => {
+      if (!response?.ok) return;
+      const copy = response.clone();
+      return caches.open(CACHE).then((cache) => cache.put(key, copy));
+    }).catch(() => {}));
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok && (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png'))) {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
-      }
-      return response;
-    })),
-  );
+  event.respondWith(navigation
+    ? fetched.catch(() => caches.match('/'))
+    : cached.then((hit) => hit || fetched));
 });
