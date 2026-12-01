@@ -64,6 +64,14 @@ test('setBlock, continueList and indentLines handle a leading blank line at offs
   assert.equal(currentBlock(state('|\n## heading')), 'body');
 });
 
+test('applying checklist formatting to mixed lines preserves completed items', () => {
+  assert.equal(
+    run('«- [x] milk\n  1. [X] eggs\n- [ ] bread\nfruit»', setBlock, 'check'),
+    '«- [x] milk\n  - [X] eggs\n- [ ] bread\n- [ ] fruit»',
+  );
+  assert.equal(run('«- [x] milk\n- [ ] eggs»', setBlock, 'check'), '«milk\neggs»');
+});
+
 test('toggleInline wraps, unwraps and inserts', () => {
   assert.equal(run('say «hi» now', toggleInline, 'bold'), 'say **«hi»** now');
   assert.equal(run('say **«hi»** now', toggleInline, 'bold'), 'say «hi» now');
