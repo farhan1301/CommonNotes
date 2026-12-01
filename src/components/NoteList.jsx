@@ -42,7 +42,7 @@ function usePress(note, onOpen, onMenu) {
 function HoverActions({ note, onPin, onTrash, className = '' }) {
   if (!onPin && !onTrash) return null;
   return (
-    <div className={`absolute hidden gap-0.5 group-hover:flex ${className}`}>
+    <div className={`absolute hidden gap-0.5 group-hover:flex group-focus-within:flex ${className}`}>
       {onPin && (
         <button type="button" onClick={() => onPin(note)} title={note.pinned ? 'Unpin' : 'Pin'} className="rounded-md bg-white/80 p-1.5 text-stone-500 hover:text-amber-600 dark:bg-neutral-900/80">
           {note.pinned ? <PinOff size={15} /> : <Pin size={15} />}
