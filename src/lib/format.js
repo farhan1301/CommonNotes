@@ -10,7 +10,7 @@
 
 // Block prefix of a line: indent, then a heading, quote, or list marker
 // (with an optional checkbox).
-const PREFIX = /^(\s*)(#{1,6}\s+|>\s?|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?/;
+const PREFIX = /^(\s*)(#{1,6}\s+|>\s?|(?:[-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?)?/;
 
 export const BLOCKS = {
   title: { label: 'Title', prefix: () => '# ' },
@@ -19,7 +19,7 @@ export const BLOCKS = {
   body: { label: 'Body', prefix: () => '' },
   bullet: { label: 'Bulleted list', prefix: () => '- ' },
   number: { label: 'Numbered list', prefix: (i) => `${i + 1}. ` },
-  check: { label: 'Checklist', prefix: () => '- [ ] ' },
+  check: { label: 'Checklist', prefix: (_index, mark = ' ') => `- [${mark}] ` },
   quote: { label: 'Quote', prefix: () => '> ' },
 };
 
@@ -67,11 +67,11 @@ export const setBlock = ({ text, start, end }, kind) => {
   let n = 0;
   const out = lines.map((line) => {
     if (!line.trim() && lines.length > 1) return line;
-    const [whole, indent] = PREFIX.exec(line);
+    const [whole, indent, , checkboxMark] = PREFIX.exec(line);
     const body = line.slice(whole.length);
     // Headings and quotes are not indented; list items keep their indent.
     const keepIndent = ['bullet', 'number', 'check'].includes(target) ? indent : '';
-    return keepIndent + BLOCKS[target].prefix(n++) + body;
+    return keepIndent + BLOCKS[target].prefix(n++, checkboxMark) + body;
   });
   const insert = out.join('\n');
   if (start !== end) return { from, to, insert, start: from, end: from + insert.length };
